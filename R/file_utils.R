@@ -151,6 +151,8 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
 
     f <- gsub(".*/","",file)
 
+    #if(f == "r6_stats_mgr.R") browser()
+
     lines <- readLines(file, warn = FALSE)
 
     fok <- grep(find, lines)
@@ -158,51 +160,61 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
 
     if(length(fok) > 0) {
 
-      df_fok <- data.frame(line = fok, fok = stringr::str_trim(lines[fok]))
+      df_fok <- data.frame(line = fok, fok = stringr::str_trim(lines[fok])) %>%
+        mutate(is_comment = substring(fok, 1,1)== "#")
 
 
       if(ignore_comments) {
-        df_fok <- df_fok %>% filter(substring(fok, 1,1)!= "#")
+        df_fok <- df_fok %>% dplyr::filter(!is_comment)
 
 
       }
 
-      file_dt <- file.info(file)$mtime %>%
-        format("%Y-%m-%d %H:%M %Z" ) %>%
-        paste0("[",.,"]")
+      if(nrow(df_fok) > 0) {
+        file_dt <- file.info(file)$mtime %>%
+          format("%Y-%m-%d %H:%M %Z" ) %>%
+          paste0("[",.,"]")
 
 
-      fok <- df_fok$fok
-      line <- df_fok$line
 
-      file_date_txt <- do.call(date_col, list(file_dt) )
+        fok <- tryCatch(df_fok$fok,
+                        error = function(e) {
+                          browser()
+                        }
+        )
+        line <- df_fok$line
 
-      #do.call(eval(parse(text="lme4::lmer")), ...)
-      txt_bold <- paste0("cli::style_", "bold")
-      txt_italic <- paste0("cli::style_", "italic")
+        file_date_txt <- do.call(date_col, list(file_dt) )
 
-      file_date_txt <- do.call(eval(parse(text= txt_bold)),
-                               args = list(file_date_txt) )
+        #do.call(eval(parse(text="lme4::lmer")), ...)
+        txt_bold <- paste0("cli::style_", "bold")
+        txt_italic <- paste0("cli::style_", "italic")
 
-      file_txt <- do.call(file_col, list(file) )
-      file_txt <- do.call(eval(parse(text= txt_bold)),
-                          args = list(file_txt) )
+        file_date_txt <- do.call(eval(parse(text= txt_bold)),
+                                 args = list(file_date_txt) )
+
+        file_txt <- do.call(file_col, list(file) )
+        file_txt <- do.call(eval(parse(text= txt_bold)),
+                            args = list(file_txt) )
 
 
-      res_txt <- paste0("[",line, "] ", fok, sep = "\n")
-      res_txt <- do.call(eval(parse(text= results_col)), list(res_txt) )
-      res_txt <- do.call(eval(parse(text= txt_italic)), list(res_txt) )
+        res_txt <- paste0("[",line, "] ", fok, sep = "\n")
+        res_txt <- do.call(eval(parse(text= results_col)), list(res_txt) )
+        res_txt <- do.call(eval(parse(text= txt_italic)), list(res_txt) )
 
-      rep_txt <- do.call(results_bg, list(find) )
-      #rep_txt <- do.call(paste0("col_", "white"), list(rep_txt) )
+        rep_txt <- do.call(results_bg, list(find) )
+        #rep_txt <- do.call(paste0("col_", "white"), list(rep_txt) )
 
-      #rep_txt <- find
-      res_txt <- gsub(find, rep_txt,res_txt)
-      txt <-  c(paste0(paste0(rep("=",hyph_count), collapse = ""),"\n"),
-                file_txt, " ", file_date_txt, "\n",
-                res_txt)
+        #rep_txt <- find
+        res_txt <- gsub(find, rep_txt,res_txt)
+        txt <-  c(paste0(paste0(rep("=",hyph_count), collapse = ""),"\n"),
+                  file_txt, " ", file_date_txt, "\n",
+                  res_txt)
 
-      return(txt)
+        return(txt)
+      } else {
+        return(NULL)
+      }
     } else
       return(NULL)
   })

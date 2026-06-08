@@ -446,3 +446,44 @@ colformat_date_xl <- function(ft, i= NULL, j= NULL, ..., fmt = "") {
   ft
 }
 
+
+#' Copy a flextable object to the clipboard
+#'
+#' Used to put a flextable html output to the clipboard for pasting into another application. This is useful for email applications that accept html formatting.
+#'
+#' @param ft
+#'
+#' @return
+#' @export
+#'
+#' @examples
+#'
+#' ft <- flextable::flextable(mtcars)
+#'
+#' copy_ft_to_clipboard(ft)
+#'
+copy_ft_to_clipboard <- function(ft) {
+  # 1. Convert flextable to an htmltools object
+  html_obj <- flextable::htmltools_value(ft)
+
+  # 2. Render it to extract the raw HTML character code strings
+  rendered <- htmltools::renderTags(html_obj)
+  full_html <- paste0("<style>", rendered$head, "</style>", as.character(rendered$html))
+
+  # 3. Write HTML to a temporary file to prevent line-break errors
+  temp_html_file <- tempfile(fileext = ".html")
+  writeLines(full_html, temp_html_file, useBytes = TRUE)
+
+  # 4. Use native Set-Clipboard with the -AsHtml flag (compatible with all PowerShell types)
+  ps_cmd <- sprintf(
+    'powershell.exe -Command "Get-Content -Raw -Path \\"%s\\" | Set-Clipboard -AsHtml"',
+    normalizePath(temp_html_file, winslash = "/")
+  )
+
+  # 5. Run the system command
+  system(ps_cmd)
+
+  # Clean up the temp file
+  unlink(temp_html_file)
+  message("flextable (html) copied to clipboard")
+}

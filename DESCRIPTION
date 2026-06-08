@@ -10,7 +10,8 @@ LazyData: TRUE
 Imports: stringr, 
          RODBC, 
          rstudioapi,
-         dplyr, magrittr,
+         dplyr, 
+         magrittr,
          openxlsx
 Encoding: UTF-8
 Depends: 
