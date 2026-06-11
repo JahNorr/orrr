@@ -83,6 +83,18 @@ source_lib<-function(libname, proj_path = orrr::dir.project(), lib_path = "code/
 #'
 #'
 
+#' Jump to a File and Line
+#' @export
+#' @keywords internal
+go_to <- function(path, line) {
+  # 1. Force a local assignment inside the function environment
+  # This stops the hex code from being passed up to the caller
+  .trash <- rstudioapi::navigateToFile(path, line = as.numeric(line))
+
+  # 2. Return an absolute empty execution state to the console print layer
+  return(invisible(NULL))
+}
+
 #' R File Search
 #'
 #'  Sends formatted text to command line showing results for the search
@@ -147,7 +159,7 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
 
   found <- NULL
 
-  x <- sapply(files, function(file) {
+  x <- purrr::map(files, function(file) {
 
     f <- gsub(".*/","",file)
 
@@ -160,14 +172,14 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
 
     if(length(fok) > 0) {
 
+      abs_path <- normalizePath(file, winslash = "/")
+
       df_fok <- data.frame(line = fok, fok = stringr::str_trim(lines[fok])) %>%
         mutate(is_comment = substring(fok, 1,1)== "#")
 
 
       if(ignore_comments) {
         df_fok <- df_fok %>% dplyr::filter(!is_comment)
-
-
       }
 
       if(nrow(df_fok) > 0) {
@@ -175,14 +187,12 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
           format("%Y-%m-%d %H:%M %Z" ) %>%
           paste0("[",.,"]")
 
-
-
         fok <- tryCatch(df_fok$fok,
                         error = function(e) {
                           browser()
                         }
         )
-        line <- df_fok$line
+        line_num <- df_fok$line
 
         file_date_txt <- do.call(date_col, list(file_dt) )
 
@@ -198,7 +208,16 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
                             args = list(file_txt) )
 
 
-        res_txt <- paste0("[",line, "] ", fok, sep = "\n")
+        r_cmd <- sprintf("orrr::go_to('%s',%d)", abs_path, line_num)
+
+        # Put back the stable protocol
+        run_url <- paste0("x-r-run:", r_cmd)
+
+        res_txt <- paste0("[",
+                          cli::style_bold(
+                            cli::style_hyperlink(text = line_num, url = run_url)
+                          ),
+                          "] ", fok, sep = "\n")
         res_txt <- do.call(eval(parse(text= results_col)), list(res_txt) )
         res_txt <- do.call(eval(parse(text= txt_italic)), list(res_txt) )
 
@@ -207,8 +226,12 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
 
         #rep_txt <- find
         res_txt <- gsub(find, rep_txt,res_txt)
+
+        file_url <- paste0("file://", abs_path)
+
         txt <-  c(paste0(paste0(rep("=",hyph_count), collapse = ""),"\n"),
-                  file_txt, " ", file_date_txt, "\n",
+                  cli::style_hyperlink(text = cli::style_bold(do.call(file_col, list(file))) , url = file_url),
+                  " ", file_date_txt, "\n",
                   res_txt)
 
         return(txt)
@@ -218,6 +241,8 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
     } else
       return(NULL)
   })
+
+  # })
 
   setwd(wd)
 

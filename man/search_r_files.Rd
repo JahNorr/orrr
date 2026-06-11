@@ -36,19 +36,9 @@ search_r_files(
 
 \item{date_col}{- character - file date text color (use #hhhhhh format )}
 }
-\value{
-vector of results
-}
 \description{
-R File Search
+Sends formatted text to command line showing results for the search
 }
 \examples{
-search_r_files("foobar")
-
-
-R File Search
-
- Sends formatted text to command line showing results for the search
-
 search_r_files("foobar")
 }

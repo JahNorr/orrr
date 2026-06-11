@@ -12,7 +12,9 @@ Imports: stringr,
          rstudioapi,
          dplyr, 
          magrittr,
-         openxlsx
+         openxlsx,
+         cli,
+         progressr
 Encoding: UTF-8
 Depends: 
     R (>= 2.10)
