@@ -133,6 +133,8 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
     grep(paste0("[.]", ext, "$"), ., value = TRUE) %>%
     grep("renv/library", ., invert = TRUE, value = TRUE)
 
+  ndirs <- files %>% dirname() %>% unique() %>% length()
+
   if(grepl("^#",results_color)) {
     results_col <- cli::make_ansi_style(results_color)
   } else {
@@ -156,8 +158,6 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
   } else {
     results_bg <- paste0("bg_", results_bg)
   }
-
-  found <- NULL
 
   x <- purrr::map(files, function(file) {
 
@@ -245,6 +245,11 @@ search_r_files <- function(find = NULL, ext = "R", r_root =  NULL,
   # })
 
   setwd(wd)
+
+  hdr <- paste0("\n",paste0(rep("=",hyph_count), collapse = ""),
+                "\n\nSearched ", length(files), " files in ", ndirs, " folders\n\n")
+
+  x <- c(hdr, x)
 
   unname(x) %>% unlist() %>% cat()
 }

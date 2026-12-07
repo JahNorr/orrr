@@ -81,6 +81,13 @@ spaces<-function(n) {
 #'
 string_ruler<-function(x,split=0,under=T,uchar="-",nl=0,nlchar=" ") {
 
+  if(length(x |> grep("\t", x = _)) > 0) {
+
+    message("This function will not work with tab delimited files. At least one tab was detected.")
+    return(NULL)
+
+  }
+
   slen<-nchar(x[1])
   #strret<-""
   lines<-character(0)
@@ -130,6 +137,7 @@ string_ruler<-function(x,split=0,under=T,uchar="-",nl=0,nlchar=" ") {
     newlines<-character(0)
     nsplits<-((slen-1)%/%split)+1
 
+    browser()
     df<-data.frame(tmp=1:length(lines))
     sapply(1:nsplits, function(col) {
       start<-(col-1)*split+1
